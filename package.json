@@ -1,7 +1,8 @@
-﻿{
+{
   "name": "sh4d0w",
   "version": "1.0.0",
   "description": "SH4D0W Private Messenger",
+  "author": "SH4D0W",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
