@@ -1,0 +1,310 @@
+﻿
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$H4D0W - PRIVATE MESSENGER</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="intro" class="cinematic-intro">
+    <div class="cinematic-grid"></div>
+    <div class="cinematic-scan"></div>
+    <div class="cinematic-transition" aria-hidden="true"></div>
+
+    <div class="cinematic-core">
+        <div class="cinematic-ring"></div>
+
+        <svg class="cinematic-logo" viewBox="0 0 100 100">
+            <path class="cinematic-hex"
+                d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5 Z"/>
+            <path class="cinematic-s"
+                d="M69 27 H38 L28 39 L35 49 H64 L72 59 L62 73 H31"/>
+        </svg>
+
+        <div class="cinematic-name">$H4D0W</div>
+        <div class="cinematic-subtitle">PRIVATE MESSENGER</div>
+
+        <div class="cinematic-status">
+            <span>INITIALIZING SYSTEM...</span>
+            <span>LOADING ENCRYPTION MODULES...</span>
+            <span>CHECKING INTEGRITY...</span>
+            <span class="ready">SYSTEM ONLINE</span>
+        </div>
+
+        <div class="cinematic-progress">
+            <span></span>
+        </div>
+    </div>
+
+    <div class="cinematic-corner">SH4D0W // SECURE ENVIRONMENT</div>
+</div>
+
+<div id="app" class="hidden">
+
+<header class="topbar">
+    <div class="brand">
+        <svg class="logo" viewBox="0 0 100 100">
+            <path class="hex" d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5 Z"/>
+            <path class="smark" d="M69 27 H38 L28 39 L35 49 H64 L72 59 L62 73 H31"/>
+        </svg>
+        <div>
+            <h1>$H4D0W</h1>
+            <small>PRIVATE MESSENGER</small>
+        </div>
+    </div>
+    <span class="status">PRIVATE SYSTEM</span>
+</header>
+
+<nav class="tabs">
+    <button class="tab active" data-tab="chats">Chats</button>
+    <button class="tab" data-tab="cifrar">Cifrar</button>
+    <button class="tab" data-tab="descifrar">Descifrar</button>
+    <button class="tab" data-tab="ajustes">Ajustes</button>
+</nav>
+
+<main>
+
+<section id="chats" class="page active">
+    <aside class="contact-list">
+        <h3>MENSAJES</h3>
+        <div class="contact-row">
+            <button class="contact active" data-contact="ZERO_11"><b>ZERO_11</b><small>Conversación</small></button>
+            <button class="contact-star" data-favorite-contact="ZERO_11" aria-label="Guardar ZERO_11 en favoritos">☆</button>
+        </div>
+        <div class="contact-row">
+            <button class="contact" data-contact="NIGHT"><b>NIGHT</b><small>Conversación</small></button>
+            <button class="contact-star" data-favorite-contact="NIGHT" aria-label="Guardar NIGHT en favoritos">☆</button>
+        </div>
+        <div class="contact-row">
+            <button class="contact" data-contact="GHOST"><b>GHOST</b><small>Conversación</small></button>
+            <button class="contact-star" data-favorite-contact="GHOST" aria-label="Guardar GHOST en favoritos">☆</button>
+        </div>
+        <div class="contact-row">
+            <button class="contact" data-contact="VORTEX"><b>VORTEX</b><small>Conversación</small></button>
+            <button class="contact-star" data-favorite-contact="VORTEX" aria-label="Guardar VORTEX en favoritos">☆</button>
+        </div>
+        <div class="favorites-panel">
+            <h3>FAVORITOS COMPARTIDOS</h3>
+            <div id="favorites-list"><p class="favorites-empty">Todavía no guardaste favoritos.</p></div>
+        </div>
+    </aside>
+
+    <div class="conversation">
+        <div class="chat-header">
+            <b id="chat-title">ZERO_11</b>
+            <small>Chat privado · Vista de demostración</small>
+        </div>
+        <div class="messages">
+            <div class="message received">Bienvenido a SH4D0W.</div>
+            <div class="message sent">Sistema iniciado.</div>
+        </div>
+        <div class="message-input">
+            <input type="text" placeholder="Escribí un mensaje...">
+            <button disabled>ENVIAR</button>
+        </div>
+    </div>
+</section>
+
+<section id="cifrar" class="page tool-page">
+    <h2>CIFRAR</h2>
+
+    <div class="mode-selector">
+        <button class="mode active" data-mode="texto">Texto</button>
+        <button class="mode" data-mode="imagen">Imagen</button>
+    </div>
+
+    <div id="cifrar-texto" class="mode-content">
+        <label>Texto original</label>
+        <textarea id="texto-original" placeholder="Escribí el mensaje que querés cifrar..."></textarea>
+
+        <label>Método de cifrado</label>
+        <select id="metodo-cifrar">
+            <option>Vigenère</option>
+            <option>César</option>
+            <option>Atbash</option>
+            <option>ROT13</option>
+            <option>ROT47</option>
+            <option>Sustitución</option>
+            <option>Morse</option>
+            <option>Binario</option>
+            <option>Hexadecimal</option>
+            <option>Base64</option>
+            <option>Combinado</option>
+        </select>
+
+        <div id="cesar-cifrar" class="setting-card hidden">
+            <label for="desplazamiento-cifrar">Desplazamiento César (1–25)</label>
+            <select id="desplazamiento-cifrar">
+                <option value="1">1</option><option value="2">2</option>
+                <option value="3" selected>3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option>
+                <option value="9">9</option><option value="10">10</option>
+                <option value="11">11</option><option value="12">12</option>
+                <option value="13">13</option><option value="14">14</option>
+                <option value="15">15</option><option value="16">16</option>
+                <option value="17">17</option><option value="18">18</option>
+                <option value="19">19</option><option value="20">20</option>
+                <option value="21">21</option><option value="22">22</option>
+                <option value="23">23</option><option value="24">24</option>
+                <option value="25">25</option>
+            </select>
+            <p class="note">Elegí cuántas posiciones avanzarán las letras.</p>
+        </div>
+
+        <div class="result-area">
+            <label>Resultado cifrado</label>
+            <textarea id="resultado-cifrado" readonly placeholder="El resultado aparecerá aquí..."></textarea>
+            <button class="favorite-output" data-favorite-output="resultado-cifrado" data-favorite-kind="CIFRADO" data-favorite-title="Texto cifrado">☆ GUARDAR EN FAVORITOS</button>
+        </div>
+
+        <button id="btn-cifrar" class="primary">CIFRAR MENSAJE</button>
+    </div>
+
+    <div id="cifrar-imagen" class="mode-content hidden">
+        <label>Seleccionar imagen</label>
+        <input type="file" id="imagen-cifrar" accept="image/*">
+        <div id="preview-cifrar" class="image-preview"><span>VISTA PREVIA</span></div>
+        <button id="btn-cifrar-imagen" class="primary">CIFRAR IMAGEN</button>
+        <p class="note">La imagen se protegerá como archivo cifrado.</p>
+    </div>
+</section>
+
+<section id="descifrar" class="page tool-page">
+    <h2>DESCIFRAR</h2>
+
+    <div class="mode-selector">
+        <button class="mode active" data-mode="texto">Texto</button>
+        <button class="mode" data-mode="imagen">Imagen</button>
+    </div>
+
+    <div id="descifrar-texto" class="mode-content">
+        <label>Texto cifrado</label>
+        <textarea id="texto-cifrado" placeholder="Pegá el mensaje cifrado..."></textarea>
+
+        <label>Método de descifrado</label>
+        <select id="metodo-descifrar">
+            <option>Vigenère</option>
+            <option>César</option>
+            <option>Atbash</option>
+            <option>ROT13</option>
+            <option>ROT47</option>
+            <option>Sustitución</option>
+            <option>Morse</option>
+            <option>Binario</option>
+            <option>Hexadecimal</option>
+            <option>Base64</option>
+            <option>Combinado</option>
+        </select>
+
+        <div id="cesar-descifrar" class="setting-card hidden">
+            <label for="desplazamiento-descifrar">Desplazamiento César (1–25)</label>
+            <select id="desplazamiento-descifrar">
+                <option value="1">1</option><option value="2">2</option>
+                <option value="3" selected>3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option>
+                <option value="9">9</option><option value="10">10</option>
+                <option value="11">11</option><option value="12">12</option>
+                <option value="13">13</option><option value="14">14</option>
+                <option value="15">15</option><option value="16">16</option>
+                <option value="17">17</option><option value="18">18</option>
+                <option value="19">19</option><option value="20">20</option>
+                <option value="21">21</option><option value="22">22</option>
+                <option value="23">23</option><option value="24">24</option>
+                <option value="25">25</option>
+            </select>
+            <p class="note">Usá el mismo número elegido al cifrar.</p>
+        </div>
+
+        <div class="result-area">
+            <label>Texto recuperado</label>
+            <textarea id="resultado-descifrado" readonly placeholder="El texto recuperado aparecerá aquí..."></textarea>
+            <button class="favorite-output" data-favorite-output="resultado-descifrado" data-favorite-kind="DESCIFRADO" data-favorite-title="Texto descifrado">☆ GUARDAR EN FAVORITOS</button>
+        </div>
+
+        <button id="btn-descifrar" class="primary">DESCIFRAR MENSAJE</button>
+    </div>
+
+    <div id="descifrar-imagen" class="mode-content hidden">
+        <label>Seleccionar archivo cifrado</label>
+        <input type="file" id="archivo-descifrar">
+        <div id="preview-descifrar" class="image-preview"><span>VISTA PREVIA</span></div>
+        <button id="btn-descifrar-imagen" class="primary">RECUPERAR IMAGEN</button>
+        <p class="note">Se comprobará la integridad del archivo antes de recuperarlo.</p>
+    </div>
+</section>
+
+<section id="ajustes" class="page tool-page">
+    <h2>AJUSTES</h2>
+
+    <div class="setting-card">
+        <h3>COLORES</h3>
+        <label>Color principal</label>
+        <input type="color" id="color-panel" value="#a31322">
+        <p class="note">Personalizá el color del panel.</p>
+    </div>
+
+    <div class="setting-card">
+        <h3>INTERFAZ</h3>
+        <p>Animación de inicio:</p>
+        <p class="note">5 vueltas → giro final de 45° → espera de 2 segundos → posición del logo → carga del panel.</p>
+    </div>
+
+    <div class="setting-card">
+        <h3>TRADUCCIÓN</h3>
+        <label>Idioma de destino</label>
+        <select id="idioma-traduccion">
+            <option>Español</option><option>Inglés</option>
+            <option>Portugués</option><option>Francés</option>
+            <option>Alemán</option><option>Italiano</option>
+            <option>Japonés</option><option>Chino</option>
+            <option>Coreano</option><option>Ruso</option><option>Árabe</option>
+        </select>
+    </div>
+</section>
+
+</main>
+
+<div id="password-modal" class="password-modal hidden">
+    <div class="password-box">
+        <h2 id="password-title">CONTRASEÑA</h2>
+        <p id="password-description">Ingresá tu contraseña.</p>
+
+        <input
+            type="password"
+            id="password-input"
+            placeholder="Contraseña (mínimo 12 caracteres)"
+            autocomplete="off"
+        >
+
+        <input
+            type="password"
+            id="password-confirm"
+            class="hidden"
+            placeholder="Confirmar contraseña"
+            autocomplete="off"
+        >
+
+        <div class="password-actions">
+            <button id="password-cancel">CANCELAR</button>
+            <button id="password-accept" class="primary">CONTINUAR</button>
+        </div>
+    </div>
+</div>
+<footer>SH4D0W PRIVATE MESSENGER</footer>
+</div>
+
+<script src="modules/crypto-text.js"></script>
+<script src="modules/crypto-image.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
+
+
+
+
+

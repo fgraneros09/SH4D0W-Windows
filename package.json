@@ -1,0 +1,26 @@
+﻿{
+  "name": "sh4d0w",
+  "version": "1.0.0",
+  "description": "SH4D0W Private Messenger",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "*",
+    "electron-builder": "*"
+  },
+  "build": {
+    "appId": "com.shadow.windows",
+    "productName": "SH4D0W",
+    "win": {
+      "target": ["portable"]
+    },
+    "files": [
+      "main.js",
+      "assets/**/*",
+      "package.json"
+    ]
+  }
+}
