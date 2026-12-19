@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -44,6 +44,28 @@
 
 <div id="app" class="hidden">
 
+<section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+        <div class="auth-mark">$H4D0W</div>
+        <h2 id="auth-heading">INICIAR SESIÓN</h2>
+        <p id="auth-description">Ingresá a tu cuenta para continuar.</p>
+        <form id="auth-form">
+            <label for="auth-email">Correo electrónico</label>
+            <input id="auth-email" type="email" autocomplete="email" required placeholder="tu@correo.com">
+            <div id="auth-username-wrap" class="hidden">
+                <label for="auth-username">Nombre de usuario</label>
+                <input id="auth-username" type="text" autocomplete="username" minlength="3" maxlength="20" placeholder="usuario_01">
+                <small>3 a 20 caracteres: letras, números y guion bajo.</small>
+            </div>
+            <label for="auth-password">Contraseña</label>
+            <input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Tu contraseña">
+            <button id="auth-submit" class="primary" type="submit">INICIAR SESIÓN</button>
+        </form>
+        <button id="auth-toggle" class="auth-link" type="button">¿No tenés cuenta? Registrate</button>
+        <p id="auth-status" class="auth-status" role="status"></p>
+    </div>
+</section>
+
 <header class="topbar">
     <div class="brand">
         <svg class="logo" viewBox="0 0 100 100">
@@ -70,41 +92,33 @@
 <section id="chats" class="page active">
     <aside class="contact-list">
         <h3>MENSAJES</h3>
-        <div class="contact-row">
-            <button class="contact active" data-contact="ZERO_11"><b>ZERO_11</b><small>Conversación</small></button>
-            <button class="contact-star" data-favorite-contact="ZERO_11" aria-label="Guardar ZERO_11 en favoritos">☆</button>
-        </div>
-        <div class="contact-row">
-            <button class="contact" data-contact="NIGHT"><b>NIGHT</b><small>Conversación</small></button>
-            <button class="contact-star" data-favorite-contact="NIGHT" aria-label="Guardar NIGHT en favoritos">☆</button>
-        </div>
-        <div class="contact-row">
-            <button class="contact" data-contact="GHOST"><b>GHOST</b><small>Conversación</small></button>
-            <button class="contact-star" data-favorite-contact="GHOST" aria-label="Guardar GHOST en favoritos">☆</button>
-        </div>
-        <div class="contact-row">
-            <button class="contact" data-contact="VORTEX"><b>VORTEX</b><small>Conversación</small></button>
-            <button class="contact-star" data-favorite-contact="VORTEX" aria-label="Guardar VORTEX en favoritos">☆</button>
+        <form id="add-friend-form" class="add-friend-form">
+            <input id="friend-username" type="text" maxlength="20" placeholder="Nombre de usuario" aria-label="Nombre de usuario del amigo" required>
+            <button class="primary" type="submit">AGREGAR</button>
+        </form>
+        <div id="friend-status" class="inline-status"></div>
+        <h3>AMIGOS</h3>
+        <div id="contacts-list"><p class="favorites-empty">Iniciá sesión para ver tus amigos.</p></div>
+        <div class="requests-panel">
+            <h3>SOLICITUDES RECIBIDAS</h3>
+            <div id="requests-list"><p class="favorites-empty">No hay solicitudes.</p></div>
         </div>
         <div class="favorites-panel">
-            <h3>FAVORITOS COMPARTIDOS</h3>
+            <h3>FAVORITOS</h3>
             <div id="favorites-list"><p class="favorites-empty">Todavía no guardaste favoritos.</p></div>
         </div>
     </aside>
 
     <div class="conversation">
         <div class="chat-header">
-            <b id="chat-title">ZERO_11</b>
-            <small>Chat privado · Vista de demostración</small>
+            <b id="chat-title">Seleccioná un amigo</b>
+            <small id="chat-subtitle">Los mensajes se sincronizan en tiempo real.</small>
         </div>
-        <div class="messages">
-            <div class="message received">Bienvenido a SH4D0W.</div>
-            <div class="message sent">Sistema iniciado.</div>
-        </div>
-        <div class="message-input">
-            <input type="text" placeholder="Escribí un mensaje...">
-            <button disabled>ENVIAR</button>
-        </div>
+        <div class="messages" id="messages"><p class="favorites-empty">Agregá un amigo para comenzar a chatear.</p></div>
+        <form class="message-input" id="message-form">
+            <input id="message-text" type="text" maxlength="4000" placeholder="Escribí un mensaje..." autocomplete="off" disabled>
+            <button id="send-message" class="primary" type="submit" disabled>ENVIAR</button>
+        </form>
     </div>
 </section>
 
@@ -240,6 +254,11 @@
 
 <section id="ajustes" class="page tool-page">
     <h2>AJUSTES</h2>
+    <div class="setting-card">
+        <h3>CUENTA</h3>
+        <p id="account-identity">No hay una sesión iniciada.</p>
+        <button id="sign-out" type="button">CERRAR SESIÓN</button>
+    </div>
 
     <div class="setting-card">
         <h3>COLORES</h3>
@@ -300,6 +319,7 @@
 
 <script src="modules/crypto-text.js"></script>
 <script src="modules/crypto-image.js"></script>
+<script type="module" src="firebase.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>
