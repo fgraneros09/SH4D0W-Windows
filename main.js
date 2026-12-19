@@ -37,7 +37,7 @@ async function registerAppProtocol() {
                 return new Response("Not found", { status: 404 });
             }
 
-            const relativePath = decodeURIComponent(url.pathname).replace(/^\\/+/, "") || "index.html";
+            const relativePath = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
             const filePath = path.resolve(ASSET_ROOT, relativePath);
             const safeRoot = ASSET_ROOT + path.sep;
 
