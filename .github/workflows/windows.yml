@@ -1,6 +1,8 @@
 name: SH4D0W Windows Build
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   push:
     branches: [main]
