@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     --accent: #a31322;
     --background: #070707;
     --panel: #101010;
@@ -738,3 +738,46 @@ button, input, select, textarea { touch-action:manipulation; }
     .contact-row { width:100%; }
     .favorite-item { width:100%; }
 }
+
+
+/* CUENTAS Y MENSAJERIA FIREBASE */
+.auth-screen {
+    position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
+    padding: 22px; background: rgba(4,4,4,.98); overflow-y: auto;
+}
+.auth-screen.hidden { display: none !important; }
+.auth-card {
+    width: min(100%, 430px); padding: 30px; background: #101010;
+    border: 1px solid #3a2024; border-radius: 12px; box-shadow: 0 18px 70px #000;
+}
+.auth-mark { color: var(--accent); font-weight: 800; letter-spacing: 7px; text-align: center; margin-bottom: 18px; }
+.auth-card h2 { text-align: center; letter-spacing: 3px; margin: 0 0 9px; }
+.auth-card > p { text-align: center; color: #888; margin: 0 0 22px; }
+.auth-card label { display:block; margin: 14px 0 7px; }
+.auth-card input { margin-bottom: 4px; }
+.auth-card small { display:block; color:#777; margin:5px 0 10px; }
+.auth-card #auth-submit { width:100%; margin-top:20px; }
+.auth-link { display:block; width:100%; border:0; background:transparent; color:#d8a0a7; margin-top:14px; }
+.auth-status, .inline-status { color:#9fbd9f; font-size:12px; min-height:18px; margin:8px 0; overflow-wrap:anywhere; }
+.auth-status.error, .inline-status.error { color:#ff7b89; }
+.add-friend-form { display:flex; gap:6px; padding:0 8px 10px; }
+.add-friend-form input { min-width:0; padding:10px 8px; font-size:12px; }
+.add-friend-form button { padding:8px; font-size:10px; }
+.requests-panel { border-top:1px solid var(--border); margin-top:12px; padding-top:8px; }
+.request-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px; background:#141414; border-radius:6px; margin:6px 0; }
+.request-row b { overflow-wrap:anywhere; font-size:12px; }
+.request-row button { font-size:10px; padding:8px; }
+#messages { overflow-y:auto; min-height:160px; }
+#messages .favorites-empty { color:#777; text-align:center; margin:auto; }
+.message.received { align-self:flex-start; }
+.message-input input { min-width:0; flex:1; }
+.message-input button { min-width:90px; }
+@media (max-width: 700px) {
+  .auth-card { padding:23px; }
+  .add-friend-form { padding-left:0; padding-right:0; }
+  .request-row { padding:7px; }
+  .conversation { min-height:55vh; }
+}
+
+.request-actions { display:flex; gap:5px; }
+.request-actions button { white-space:nowrap; }

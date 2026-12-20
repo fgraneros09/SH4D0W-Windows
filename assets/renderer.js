@@ -1,4 +1,4 @@
-﻿
+
 const $ = id => document.getElementById(id);
 
 // FAVORITOS COMPARTIDOS: solo se guardan cuando el usuario toca la estrella.
@@ -51,7 +51,8 @@ function renderFavorites() {
         open.append(title, preview);
         open.addEventListener("click", () => {
             if (item.type === "CHAT") {
-                selectContact(item.title);
+                const friendButton = [...document.querySelectorAll("[data-contact]")].find(button => button.querySelector("b")?.textContent === item.title);
+                friendButton?.click();
                 document.querySelector('.tab[data-tab="chats"]')?.click();
                 return;
             }
@@ -103,30 +104,423 @@ function addFavorite(item) {
     return true;
 }
 
-function selectContact(name) {
+let activeContact = null;
+let firebaseApi = null;
+let currentUser = null;
+let currentProfile = null;
+let unsubscribeFriends = null;
+let unsubscribeRequests = null;
+let unsubscribeMessages = null;
+
+function selectContact(uid, username) {
+    if (!firebaseApi || !currentUser) return;
+    activeContact = { uid, username };
     document.querySelectorAll("[data-contact]").forEach(button => {
-        button.classList.toggle("active", button.dataset.contact === name);
+        button.classList.toggle("active", button.dataset.contact === uid);
     });
-    const title = $("chat-title");
-    if (title) title.textContent = name;
+    $("chat-title").textContent = username;
+    $("chat-subtitle").textContent = "Chat privado · Sincronización en tiempo real";
+    $("message-text").disabled = false;
+    $("send-message").disabled = false;
+    openChat(uid, username);
 }
 
-document.querySelectorAll("[data-contact]").forEach(button => {
-    button.addEventListener("click", () => selectContact(button.dataset.contact));
-});
+function showInlineStatus(id, message, isError = false) {
+    const node = $(id);
+    if (!node) return;
+    node.textContent = message;
+    node.classList.toggle("error", isError);
+}
 
-document.querySelectorAll("[data-favorite-contact]").forEach(button => {
-    button.addEventListener("click", () => {
-        const name = button.dataset.favoriteContact;
-        if (isFavorite("CHAT", name)) {
-            favorites = favorites.filter(item => !(item.type === "CHAT" && item.title === name));
-        } else {
-            addFavorite({ type: "CHAT", title: name, content: "" });
-        }
-        saveFavorites();
-        renderFavorites();
+function renderContacts(friends) {
+    const list = $("contacts-list");
+    list.replaceChildren();
+    if (!friends.length) {
+        const empty = document.createElement("p");
+        empty.className = "favorites-empty";
+        empty.textContent = "Todavía no tenés amigos. Agregá a alguien por su nombre de usuario.";
+        list.appendChild(empty);
+        return;
+    }
+    friends.sort((a, b) => a.username.localeCompare(b.username));
+    friends.forEach(friend => {
+        const row = document.createElement("div");
+        row.className = "contact-row";
+        const open = document.createElement("button");
+        open.className = "contact" + (activeContact?.uid === friend.uid ? " active" : "");
+        open.dataset.contact = friend.uid;
+        const name = document.createElement("b");
+        name.textContent = friend.username;
+        const detail = document.createElement("small");
+        detail.textContent = "Amigo · Abrir conversación";
+        open.append(name, detail);
+        open.addEventListener("click", () => selectContact(friend.uid, friend.username));
+        const star = document.createElement("button");
+        star.className = "contact-star";
+        star.dataset.favoriteContact = friend.username;
+        star.setAttribute("aria-label", "Guardar " + friend.username + " en favoritos");
+        star.textContent = isFavorite("CHAT", friend.username) ? "★" : "☆";
+        star.classList.toggle("active", isFavorite("CHAT", friend.username));
+        star.addEventListener("click", () => {
+            if (isFavorite("CHAT", friend.username)) {
+                favorites = favorites.filter(item => !(item.type === "CHAT" && item.title === friend.username));
+            } else {
+                addFavorite({ type: "CHAT", title: friend.username, content: "" });
+            }
+            saveFavorites();
+            renderFavorites();
+            renderContacts(friends);
+        });
+        row.append(open, star);
+        list.appendChild(row);
     });
-});
+}
+
+let requestsRenderToken = 0;
+
+async function renderRequests(requests) {
+    const list = $("requests-list");
+    const renderToken = ++requestsRenderToken;
+    const ownerUid = currentUser?.uid;
+    list.replaceChildren();
+
+    if (!requests.length) {
+        const empty = document.createElement("p");
+        empty.className = "favorites-empty";
+        empty.textContent = "No hay solicitudes pendientes.";
+        list.appendChild(empty);
+        return;
+    }
+
+    const hydrated = await Promise.all(requests.map(async request => {
+        try {
+            const profileSnap = await firebaseApi.getDoc(
+                firebaseApi.doc(firebaseApi.db, "users", request.fromUid)
+            );
+            return { ...request, username: profileSnap.exists() ? profileSnap.data().username : "Usuario" };
+        } catch {
+            return { ...request, username: "Usuario" };
+        }
+    }));
+
+    if (renderToken !== requestsRenderToken || !currentUser || currentUser.uid !== ownerUid) return;
+
+    list.replaceChildren();
+    hydrated.forEach(request => {
+        const row = document.createElement("div");
+        row.className = "request-row";
+        const name = document.createElement("b");
+        name.textContent = request.username;
+        const actions = document.createElement("div");
+        actions.className = "request-actions";
+
+        const accept = document.createElement("button");
+        accept.className = "primary";
+        accept.textContent = "ACEPTAR";
+        accept.addEventListener("click", async () => {
+            accept.disabled = true;
+            try {
+                if (!currentUser || currentUser.uid !== ownerUid) return;
+                const myProfileSnap = await firebaseApi.getDoc(
+                    firebaseApi.doc(firebaseApi.db, "users", ownerUid)
+                );
+                if (!myProfileSnap.exists()) throw new Error("No se encontró tu perfil.");
+                const myUsername = myProfileSnap.data().username;
+                const batch = firebaseApi.writeBatch(firebaseApi.db);
+                batch.update(firebaseApi.doc(firebaseApi.db, "friendRequests", request.id), { status: "accepted" });
+                batch.set(firebaseApi.doc(firebaseApi.db, "users", ownerUid, "friends", request.fromUid), {
+                    uid: request.fromUid, username: request.username, createdAt: firebaseApi.serverTimestamp()
+                });
+                batch.set(firebaseApi.doc(firebaseApi.db, "users", request.fromUid, "friends", ownerUid), {
+                    uid: ownerUid, username: myUsername, createdAt: firebaseApi.serverTimestamp()
+                });
+                const participants = [ownerUid, request.fromUid].sort();
+                const chatId = participants.join("_");
+                batch.set(firebaseApi.doc(firebaseApi.db, "chats", chatId), {
+                    participants, createdAt: firebaseApi.serverTimestamp(), updatedAt: firebaseApi.serverTimestamp()
+                });
+                await batch.commit();
+                showInlineStatus("friend-status", "Solicitud aceptada.");
+            } catch (error) {
+                accept.disabled = false;
+                showInlineStatus("friend-status", friendlyFirebaseError(error), true);
+            }
+        });
+
+        const reject = document.createElement("button");
+        reject.textContent = "RECHAZAR";
+        reject.addEventListener("click", async () => {
+            reject.disabled = true;
+            try {
+                await firebaseApi.deleteDoc(firebaseApi.doc(firebaseApi.db, "friendRequests", request.id));
+            } catch (error) {
+                reject.disabled = false;
+                showInlineStatus("friend-status", friendlyFirebaseError(error), true);
+            }
+        });
+
+        actions.append(accept, reject);
+        row.append(name, actions);
+        list.appendChild(row);
+    });
+}
+function friendlyFirebaseError(error) {
+    const code = error?.code || "";
+    const messages = {
+        "auth/email-already-in-use": "Ese correo ya tiene una cuenta.",
+        "auth/invalid-email": "El correo no tiene un formato válido.",
+        "auth/weak-password": "La contraseña debe tener al menos 6 caracteres.",
+        "auth/invalid-credential": "Correo o contraseña incorrectos.",
+        "auth/user-not-found": "No encontramos esa cuenta.",
+        "auth/wrong-password": "Correo o contraseña incorrectos.",
+        "permission-denied": "Firebase bloqueó la operación. Revisá las reglas de Firestore.",
+        "unavailable": "No hay conexión con Firebase. Revisá Internet e intentá otra vez."
+    };
+    return messages[code] || error?.message || "Ocurrió un error. Intentá nuevamente.";
+}
+
+async function openChat(otherUid, otherUsername) {
+    if (unsubscribeMessages) unsubscribeMessages();
+    const messagesBox = $("messages");
+    messagesBox.replaceChildren();
+    const participants = [currentUser.uid, otherUid].sort();
+    const chatId = participants.join("_");
+    const chatRef = firebaseApi.doc(firebaseApi.db, "chats", chatId);
+    try {
+        const chatSnap = await firebaseApi.getDoc(chatRef);
+        if (!chatSnap.exists()) {
+            throw new Error("No se encontró la conversación. Volvé a aceptar la amistad o contactá al otro usuario.");
+        }
+        if (activeContact?.uid !== otherUid) return;
+        const messagesQuery = firebaseApi.query(
+            firebaseApi.collection(firebaseApi.db, "chats", chatId, "messages"),
+            firebaseApi.orderBy("createdAt", "asc")
+        );
+        unsubscribeMessages = firebaseApi.onSnapshot(messagesQuery, snapshot => {
+            messagesBox.replaceChildren();
+            if (snapshot.empty) {
+                const empty = document.createElement("p");
+                empty.className = "favorites-empty";
+                empty.textContent = "Todavía no hay mensajes. ¡Empezá la conversación!";
+                messagesBox.appendChild(empty);
+            }
+            snapshot.forEach(messageDoc => {
+                const data = messageDoc.data();
+                const bubble = document.createElement("div");
+                bubble.className = "message " + (data.senderId === currentUser.uid ? "sent" : "received");
+                bubble.textContent = data.text;
+                messagesBox.appendChild(bubble);
+            });
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        }, error => showInlineStatus("friend-status", friendlyFirebaseError(error), true));
+    } catch (error) {
+        showInlineStatus("friend-status", friendlyFirebaseError(error), true);
+    }
+}
+
+async function sendCurrentMessage(event) {
+    event.preventDefault();
+    const input = $("message-text");
+    const text = input.value.trim();
+    if (!text || !activeContact || !currentUser) return;
+    if (text.length > 4000) {
+        showInlineStatus("friend-status", "El mensaje no puede superar los 4000 caracteres.", true);
+        return;
+    }
+
+    const senderUid = currentUser.uid;
+    const recipientUid = activeContact.uid;
+    const button = $("send-message");
+    button.disabled = true;
+    try {
+        const chatId = [senderUid, recipientUid].sort().join("_");
+        const messageRef = firebaseApi.doc(firebaseApi.collection(firebaseApi.db, "chats", chatId, "messages"));
+        const batch = firebaseApi.writeBatch(firebaseApi.db);
+        batch.set(messageRef, {
+            senderId: senderUid, text, createdAt: firebaseApi.serverTimestamp()
+        });
+        batch.update(firebaseApi.doc(firebaseApi.db, "chats", chatId), {
+            updatedAt: firebaseApi.serverTimestamp()
+        });
+        await batch.commit();
+        if (currentUser?.uid === senderUid && activeContact?.uid === recipientUid) input.value = "";
+    } catch (error) {
+        showInlineStatus("friend-status", friendlyFirebaseError(error), true);
+    } finally {
+        button.disabled = false;
+        if (currentUser?.uid === senderUid && activeContact?.uid === recipientUid) input.focus();
+    }
+}
+
+function setupAuthenticatedUser(user) {
+    if (currentUser && currentUser.uid !== user.uid) {
+        if (unsubscribeFriends) unsubscribeFriends();
+        if (unsubscribeRequests) unsubscribeRequests();
+        if (unsubscribeMessages) unsubscribeMessages();
+        activeContact = null;
+        currentProfile = null;
+    }
+    currentUser = user;
+    $("auth-screen").classList.add("hidden");
+    $("account-identity").textContent = user.email || "Cuenta autenticada";
+    firebaseApi.getDoc(firebaseApi.doc(firebaseApi.db, "users", user.uid)).then(profileSnap => {
+        if (currentUser?.uid !== user.uid) return;
+        if (profileSnap.exists()) {
+            currentProfile = profileSnap.data();
+            $("account-identity").textContent = "@" + currentProfile.username + " · " + (user.email || "");
+        }
+    }).catch(error => showInlineStatus("friend-status", friendlyFirebaseError(error), true));
+    if (unsubscribeFriends) unsubscribeFriends();
+    if (unsubscribeRequests) unsubscribeRequests();
+    if (unsubscribeMessages) unsubscribeMessages();
+    const friendsRef = firebaseApi.collection(firebaseApi.db, "users", user.uid, "friends");
+    unsubscribeFriends = firebaseApi.onSnapshot(friendsRef, snapshot => {
+        const friends = snapshot.docs.map(item => item.data());
+        renderContacts(friends);
+        if (activeContact && !friends.some(friend => friend.uid === activeContact.uid)) {
+            activeContact = null;
+            $("chat-title").textContent = "Seleccioná un amigo";
+            $("messages").textContent = "Elegí un amigo para abrir una conversación.";
+            $("message-text").disabled = true;
+            $("send-message").disabled = true;
+        }
+    }, error => showInlineStatus("friend-status", friendlyFirebaseError(error), true));
+    const requestsRef = firebaseApi.query(
+        firebaseApi.collection(firebaseApi.db, "friendRequests"),
+        firebaseApi.where("toUid", "==", user.uid)
+    );
+    unsubscribeRequests = firebaseApi.onSnapshot(requestsRef, snapshot => {
+        const requests = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+            .filter(item => item.status === "pending");
+        renderRequests(requests);
+    }, error => showInlineStatus("friend-status", friendlyFirebaseError(error), true));
+}
+
+let firebaseSetupDone = false;
+
+function setupFirebase(api) {
+    if (firebaseSetupDone) return;
+    firebaseSetupDone = true;
+    firebaseApi = api;
+    let registerMode = false;
+    const form = $("auth-form");
+    const toggle = $("auth-toggle");
+    const usernameWrap = $("auth-username-wrap");
+    const heading = $("auth-heading");
+    const submit = $("auth-submit");
+    function setMode(register) {
+        registerMode = register;
+        usernameWrap.classList.toggle("hidden", !register);
+        $("auth-username").required = register;
+        heading.textContent = register ? "CREAR CUENTA" : "INICIAR SESIÓN";
+        $("auth-description").textContent = register
+            ? "Creá tu cuenta SH4D0W para hablar con tus amigos."
+            : "Ingresá a tu cuenta para continuar.";
+        submit.textContent = register ? "REGISTRARME" : "INICIAR SESIÓN";
+        toggle.textContent = register ? "Ya tengo una cuenta. Iniciar sesión" : "¿No tenés cuenta? Registrate";
+        $("auth-password").autocomplete = register ? "new-password" : "current-password";
+        showInlineStatus("auth-status", "");
+    }
+    toggle.addEventListener("click", () => setMode(!registerMode));
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        submit.disabled = true;
+        showInlineStatus("auth-status", registerMode ? "Creando cuenta..." : "Iniciando sesión...");
+        const email = $("auth-email").value.trim();
+        const password = $("auth-password").value;
+        try {
+            if (registerMode) {
+                const username = $("auth-username").value.trim();
+                const usernameLower = username.toLowerCase();
+                if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+                    throw new Error("El nombre debe tener 3 a 20 caracteres: letras, números o guion bajo.");
+                }
+                const credential = await api.createUserWithEmailAndPassword(api.auth, email, password);
+                try {
+                    await api.runTransaction(api.db, async transaction => {
+                        const usernameRef = api.doc(api.db, "usernames", usernameLower);
+                        const usernameSnap = await transaction.get(usernameRef);
+                        if (usernameSnap.exists()) throw new Error("Ese nombre de usuario ya está ocupado.");
+                        transaction.set(usernameRef, { uid: credential.user.uid });
+                        transaction.set(api.doc(api.db, "users", credential.user.uid), {
+                            username, usernameLower, createdAt: api.serverTimestamp()
+                        });
+                    });
+                } catch (error) {
+                    await api.deleteUser(credential.user);
+                    throw error;
+                }
+                showInlineStatus("auth-status", "Cuenta creada correctamente.");
+            } else {
+                await api.signInWithEmailAndPassword(api.auth, email, password);
+            }
+        } catch (error) {
+            showInlineStatus("auth-status", friendlyFirebaseError(error), true);
+        } finally {
+            submit.disabled = false;
+        }
+    });
+    $("add-friend-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const usernameLower = $("friend-username").value.trim().toLowerCase();
+        if (!currentUser || !usernameLower) return;
+        try {
+            const usernameSnap = await api.getDoc(api.doc(api.db, "usernames", usernameLower));
+            if (!usernameSnap.exists()) throw new Error("No encontramos ese nombre de usuario.");
+            const targetUid = usernameSnap.data().uid;
+            if (targetUid === currentUser.uid) throw new Error("No podés agregarte a vos mismo.");
+            const existingFriend = await api.getDoc(api.doc(api.db, "users", currentUser.uid, "friends", targetUid));
+            if (existingFriend.exists()) throw new Error("Ya son amigos.");
+            const requestId = currentUser.uid + "_" + targetUid;
+            const requestRef = api.doc(api.db, "friendRequests", requestId);
+            const requestSnap = await api.getDoc(requestRef);
+            if (requestSnap.exists()) throw new Error("Ya existe una solicitud entre estas cuentas.");
+            const reverseRequest = await api.getDoc(api.doc(api.db, "friendRequests", targetUid + "_" + currentUser.uid));
+            if (reverseRequest.exists() && reverseRequest.data().status === "pending") {
+                throw new Error("Esa persona ya te envió una solicitud. Aceptala en Solicitudes recibidas.");
+            }
+            await api.setDoc(requestRef, {
+                fromUid: currentUser.uid, toUid: targetUid,
+                status: "pending", createdAt: api.serverTimestamp()
+            });
+            $("friend-username").value = "";
+            showInlineStatus("friend-status", "Solicitud enviada a " + usernameLower + ".");
+        } catch (error) {
+            showInlineStatus("friend-status", friendlyFirebaseError(error), true);
+        }
+    });
+    $("message-form").addEventListener("submit", sendCurrentMessage);
+    $("sign-out").addEventListener("click", async () => {
+        try {
+            if (unsubscribeFriends) unsubscribeFriends();
+            if (unsubscribeRequests) unsubscribeRequests();
+            if (unsubscribeMessages) unsubscribeMessages();
+            activeContact = null;
+            await api.signOut(api.auth);
+        } catch (error) { alert(friendlyFirebaseError(error)); }
+    });
+    api.onAuthStateChanged(api.auth, async user => {
+        if (user) {
+            setupAuthenticatedUser(user);
+        } else {
+            currentUser = null;
+            currentProfile = null;
+            activeContact = null;
+            if (unsubscribeFriends) unsubscribeFriends();
+            if (unsubscribeRequests) unsubscribeRequests();
+            if (unsubscribeMessages) unsubscribeMessages();
+            $("auth-screen").classList.remove("hidden");
+            $("account-identity").textContent = "No hay una sesión iniciada.";
+            $("message-text").disabled = true;
+            $("send-message").disabled = true;
+            $("contacts-list").innerHTML = '<p class="favorites-empty">Iniciá sesión para ver tus amigos.</p>';
+        }
+    });
+}
+
+window.addEventListener("shadow-firebase-ready", event => setupFirebase(event.detail), { once: true });
+if (window.SH4D0W_FIREBASE) setupFirebase(window.SH4D0W_FIREBASE);
+
 
 document.querySelectorAll("[data-favorite-output]").forEach(button => {
     button.addEventListener("click", () => {
